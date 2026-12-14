@@ -1,7 +1,7 @@
 {
   "name": "@sunshaobei/dsh-workflow",
   "description": "TypeScript workflow UI and runtime integration for DSH",
-  "version": "3.0.10",
+  "version": "3.0.12",
   "type": "module",
   "main": "./lib/index.js",
   "exports": {

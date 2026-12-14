@@ -37,7 +37,9 @@ test("installed DSH tool compiler accepts every registration; saved parameters a
       },
     },
     subagents: {
-      registerProvider() {
+      registerProvider(provider) {
+        assert.equal(provider.name, "dsh-workflow");
+        assert.equal(provider.continuable, true, "DSH 0.3 requires a local provider for reserved child IDs");
         return () => {};
       },
     },
@@ -66,9 +68,8 @@ test("installed DSH tool compiler accepts every registration; saved parameters a
       if (typeof disposer === "function") effects.push(disposer);
       return disposer;
     },
+    webServer: { register: (e) => { endpoints.push(e); return () => {}; } },
     inject(deps, fn) {
-      if (deps[0] === "webServer")
-        fn({ webServer: { register: (e) => endpoints.push(e) } });
       if (deps[0] === "systemPrompt")
         fn({ systemPrompt: { section: (p) => prompts.push(p) } });
     },
@@ -79,6 +80,19 @@ test("installed DSH tool compiler accepts every registration; saved parameters a
   });
   assert.equal(definitions.size, 17);
   assert.equal(endpoints.length, 1);
+  assert.equal(endpoints[0].kind, "prefix");
+  assert.equal(endpoints[0].path, "/_dsh/dsh-workflow");
+  let hub;
+  await endpoints[0].handler({
+    method: "GET", url: "/_dsh/dsh-workflow/hub",
+    socket: { remoteAddress: "127.0.0.1" }, headers: {},
+  }, {
+    writeHead: (status) => assert.equal(status, 200),
+    end: (value) => { hub = JSON.parse(value); },
+  });
+  assert.deepEqual(hub.groups.map((g) => g.id), ["global", "p"]);
+  assert.deepEqual(hub.runs, []);
+  assert.equal(hub.settings.mode, "alwaysOn");
   assert.match(prompts[0].text(), /workflow_compile/);
   const source = encode(
     { description: "参数测试", args: { n: { type: "number", default: 4 } } },

@@ -40,7 +40,14 @@ export async function api(path, body, signal) {
         }
       : {}),
   });
-  const data = await response.json();
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error(`工作流接口返回空响应或非 JSON 数据（HTTP ${response.status}），请确认工作流宿主插件已启动并重启 DSH。`);
+  }
+  if (!data || typeof data !== "object")
+    throw new Error(`工作流接口响应格式无效（HTTP ${response.status}）`);
   if (!response.ok || data.ok === false)
     throw new Error(data.error ?? "操作失败");
   return data;

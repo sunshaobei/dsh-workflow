@@ -280,3 +280,13 @@ test("长运行列表各自拥有滚动容器：侧栏 tab 撑满 + 卡片时间
   assert.match(built, /wrapFill\(function RunTab/);
   assert.match(built, /wrapFill\(function ArtifactTab/);
 });
+
+test("empty HTTP responses report host availability instead of JSON syntax errors", async () => {
+ const previous=globalThis.fetch;
+ try {
+  globalThis.fetch=async()=>new Response(null,{status:404});
+  await assert.rejects(ui.api('/hub'), /HTTP 404.*宿主插件/);
+  globalThis.fetch=async()=>new Response('null',{status:200});
+  await assert.rejects(ui.api('/hub'), /响应格式无效/);
+ } finally {globalThis.fetch=previous;}
+});

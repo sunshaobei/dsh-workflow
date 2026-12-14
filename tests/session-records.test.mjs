@@ -36,6 +36,19 @@ test("host plugin record and pinned title survive JSON persistence and a fresh S
   assert.equal(titles.get(session).title, "保留我自己设置的名称");
 });
 
+test("DSH 0.3 writes the run through the host session-store module", async () => {
+  const session = Session.create("new-host");
+  const loader = { import: async (id) => {
+    if (id === "@deepseek-ai/dsh-session") return {};
+    assert.equal(id, "@deepseek-ai/dsh-session-store");
+    return { appendPluginRecord };
+  } };
+  const ctx = { get: (key) => key === "loader" ? loader : { get: () => ({ title: "已有标题" }) } };
+  const record = await prepareWorkflowSession(ctx, session);
+  record("run-3", Date.now(), "新版");
+  assert.equal(workflowRunId(session.snapshotEvents()[0]), "run-3");
+});
+
 test("legacy workflow repair preserves payloads/sequences, restores replay, and is idempotent", () => {
   const session = Session.create("legacy-workflow");
   const old = [{ type: "dsh-workflow/run", seq: 0, time: Date.parse("2026-10-19T04:34:02Z"), data: { runId: "legacy-run" } }];
